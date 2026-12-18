@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050505"><title>Tulip Bouquet</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050505}body{display:grid;place-items:center}canvas{display:block;width:100vw;height:100dvh;object-fit:contain;background:#050505}
+</style></head><body><canvas id="scene"></canvas>
+<script>
+(()=>{
+const c=document.getElementById('scene'),x=c.getContext('2d');let w,h,dpr, start=performance.now();
+const tulips=[[.02,-1.05],[-1,-.85],[.98,-.72],[-1.6,-.15],[1.55,-.15],[-.52,-.2],[.55,-.15],[-1.12,.62],[1.08,.66],[.08,.62],[-.45,1.25],[.62,1.3]];
+const rand=(a,b)=>a+Math.random()*(b-a), petals=Array.from({length:65},()=>({x:rand(-1,1),y:rand(-1,1),z:rand(0,1),r:rand(2,6),a:rand(0,6.28),v:rand(.15,.55)}));
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+function path(points){x.beginPath();x.moveTo(...points[0]);for(let i=1;i<points.length;i++)x.lineTo(...points[i]);x.stroke()}
+function tulip(px,py,s,angle,t){x.save();x.translate(px,py);x.rotate(angle);x.scale(s,s);
+// stem
+x.strokeStyle='#557b39';x.lineWidth=3;x.beginPath();x.moveTo(0,10);x.quadraticCurveTo(-8,70,rand(-5,5),135);x.stroke();
+// leaves
+for(let j of [-1,1]){x.fillStyle=j<0?'#244b29':'#6f9948';x.beginPath();x.moveTo(0,80);x.quadraticCurveTo(j*38,45,j*55,58);x.quadraticCurveTo(j*38,88,0,80);x.fill();}
+// bloom builds up
+let open=Math.max(0,Math.min(1,(t-.18)/.5));x.translate(0,5);x.scale(.45+.55*open, .8+.2*open);
+for(let k=0;k<6;k++){let a=k*Math.PI/3;x.save();x.rotate(a);let grad=x.createLinearGradient(-12,-65,15,10);grad.addColorStop(0,'#ffe6e2');grad.addColorStop(.42,'#f67098');grad.addColorStop(1,'#b91f50');x.fillStyle=grad;x.beginPath();x.moveTo(0,8);x.bezierCurveTo(-28,-18,-23,-63,-5,-72);x.quadraticCurveTo(0,-78,6,-72);x.bezierCurveTo(26,-58,25,-20,0,8);x.fill();x.restore();}
+x.restore();}
+function draw(now){let sec=(now-start)/1000, intro=Math.min(1,sec/4), phase=(sec-4)*Math.PI*2/11; x.clearRect(0,0,w,h);
+let scale=Math.min(w/430,h/760), cx=w/2, cy=h*.53; x.save();x.translate(cx,cy);x.scale(scale,scale);
+// soft warm halo
+let g=x.createRadialGradient(0,-100,5,0,-80,280);g.addColorStop(0,'rgba(255,205,157,.18)');g.addColorStop(1,'rgba(5,5,5,0)');x.fillStyle=g;x.fillRect(-260,-400,520,800);
+// floating petals swirl and fall
+for(let i=0;i<petals.length;i++){let p=petals[i],q=(sec*.11*p.v+i/65)%1, a=p.a+sec*.65;let px=Math.sin(a+q*5)*(80+100*q), py=-310+q*650; x.save();x.translate(px,py);x.rotate(a);x.fillStyle=`rgba(246,112,146,${.25+.55*Math.sin(q*Math.PI)})`;x.beginPath();x.ellipse(0,0,p.r*.55,p.r*1.4,0,0,Math.PI*2);x.fill();x.restore();}
+// wrapper cone
+let paper=x.createLinearGradient(-100,0,100,0);paper.addColorStop(0,'#966c4c');paper.addColorStop(.25,'#f4dfc1');paper.addColorStop(.7,'#fae8ca');paper.addColorStop(1,'#9b7659');x.fillStyle=paper;x.beginPath();x.moveTo(-145,-40);x.quadraticCurveTo(-95,120,0,250);x.quadraticCurveTo(95,120,145,-40);x.closePath();x.fill();
+x.strokeStyle='rgba(255,245,220,.35)';x.lineWidth=2;path([[-90,-25],[-65,100],[0,235]]);path([[90,-25],[65,100],[0,235]]);
+// stems and tulips grow from center outward
+for(let i=0;i<tulips.length;i++){let [a,b]=tulips[i], delay=i/12, t=Math.max(0,Math.min(1,(intro-delay*.55)/.5));if(t<=0)continue;let px=a*74*t, py=-125+b*53, sz=(.52+(.15*(1-Math.abs(b))))*t; tulip(px,py,sz,Math.sin(phase+i)*.035,t);}
+// tiny filler blossoms
+for(let i=0;i<34;i++){let a=i*2.399, r=65+((i*17)%65), px=Math.cos(a)*r, py=-120+Math.sin(a)*r*.72;if(i/34>intro)continue;x.fillStyle=i%3?'#fff0dc':'#d5c99a';for(let j=0;j<5;j++){x.beginPath();x.arc(px+Math.cos(j*1.256)*3,py+Math.sin(j*1.256)*3,2.2,0,Math.PI*2);x.fill();}}
+// ribbon knot and loops
+x.strokeStyle='#e98d9b';x.lineWidth=12;x.lineCap='round';x.beginPath();x.ellipse(-36,115,38,19,-.35,0,Math.PI*2);x.stroke();x.beginPath();x.ellipse(36,115,38,19,.35,0,Math.PI*2);x.stroke();x.fillStyle='#ffb0b4';x.beginPath();x.arc(0,115,13,0,Math.PI*2);x.fill();x.strokeStyle='#d97989';x.lineWidth=9;x.beginPath();x.moveTo(-8,125);x.quadraticCurveTo(-12,165,-48,190);x.moveTo(8,125);x.quadraticCurveTo(12,165,48,190);x.stroke();
+x.restore();requestAnimationFrame(draw)}requestAnimationFrame(draw);
+})();
+</script></body></html>
